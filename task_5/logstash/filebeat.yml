@@ -1,0 +1,12 @@
+filebeat.inputs:
+  - type: filestream
+    id: apache-access
+    enabled: true
+    paths:
+      - /var/log/apache2/example_access.log
+    fields:
+      service: log_gen
+  
+output.logstash:
+  enabled: true
+  hosts: ["logstash:5044"]

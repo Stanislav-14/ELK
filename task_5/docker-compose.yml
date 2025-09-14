@@ -1,0 +1,58 @@
+version: '3.8'
+
+volumes:
+  es_data:
+services:
+  elasticsearch:
+    image: elasticsearch:9.1.3
+    container_name: elasticsearch
+    ports:
+      - 9200:9200
+    environment: 
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - cluster.name=my-cluster
+      - "ES_JAVA_OPTS=-Xms6g -Xmx6g"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+      
+  logstash:
+    image: logstash:9.1.3
+    container_name: logstash
+    ports:
+      - 5044:5044
+    volumes:
+      - ./logstash/pipelines.yml:/usr/share/logstash/config/pipelines.yml
+      - ./logstash/apache.conf:/usr/share/logstash/config/apache.conf
+    depends_on:
+      - elasticsearch
+    restart: unless-stopped
+
+  filebeat:
+    image: elastic/filebeat:9.1.3
+    container_name: filebeat
+    depends_on:
+      - elasticsearch
+      - logstash
+    volumes:
+      - ./logstash/filebeat.yml:/usr/share/filebeat/filebeat.yml
+      - /var/log/apache2/example_access.log:/var/log/apache2/example_access.log:ro
+    restart: unless-stopped
+ 
+  kibana: 
+    image: kibana:9.1.3
+    container_name: kibana 
+    ports:
+      - 5601:5601
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    depends_on:
+      - elasticsearch
+    restart: unless-stopped  
